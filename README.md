@@ -68,3 +68,4 @@ npm run watch
 | `ui.html` | The little panel you see. |
 | `package.json` / `tsconfig.json` | Setup for the build step. |
 | `dist/` | Created by `npm run build` — the file Figma runs. (Not edited by hand.) |
+| `icon-128.png` / `icon-256.png` | Plugin icon (128×128 for publishing, plus a 2× version). |
