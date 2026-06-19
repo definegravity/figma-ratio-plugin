@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        font-family: Inter, "SF Pro", -apple-system, system-ui, sans-serif;
+        background: var(--figma-color-bg, #fff);
+        color: var(--figma-color-text, #000);
+        -webkit-font-smoothing: antialiased;
+      }
+      #panel {
+        height: 100vh;
+        box-sizing: border-box;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      #ratio {
+        font-size: 40px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        line-height: 1.1;
+      }
+      #dimensions {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--figma-color-text-secondary, #888);
+        font-variant-numeric: tabular-nums;
+      }
+      #recommendation {
+        margin-top: 14px;
+        font-size: 12px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: var(--figma-color-bg-secondary, #f0f0f0);
+        color: var(--figma-color-text, #000);
+      }
+      #exact-badge {
+        margin-top: 8px;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--figma-color-text-secondary, #888);
+      }
+      .message #ratio {
+        font-size: 16px;
+        font-weight: 400;
+        color: var(--figma-color-text-secondary, #888);
+      }
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="panel" class="message">
+      <div id="ratio">Select a layer</div>
+      <div id="dimensions" class="hidden"></div>
+      <div id="exact-badge" class="hidden">Exact</div>
+      <div id="recommendation" class="hidden"></div>
+    </div>
+
+    <script>
+      var panel = document.getElementById("panel");
+      var ratioEl = document.getElementById("ratio");
+      var dimsEl = document.getElementById("dimensions");
+      var badgeEl = document.getElementById("exact-badge");
+      var recEl = document.getElementById("recommendation");
+
+      function show(el, text) {
+        el.textContent = text;
+        el.classList.remove("hidden");
+      }
+      function hide(el) {
+        el.classList.add("hidden");
+      }
+
+      onmessage = function (event) {
+        var msg = event.data.pluginMessage;
+        if (!msg) return;
+
+        if (msg.kind === "ratio") {
+          panel.classList.remove("message");
+          show(ratioEl, msg.ratio);
+          show(dimsEl, msg.dimensions);
+
+          if (msg.exact) {
+            show(badgeEl, "Exact");
+          } else {
+            hide(badgeEl);
+          }
+
+          if (msg.recommendation) {
+            show(recEl, msg.recommendation);
+          } else {
+            hide(recEl);
+          }
+        } else {
+          // empty / multi / zero — a plain message
+          panel.classList.add("message");
+          ratioEl.textContent = msg.message;
+          ratioEl.classList.remove("hidden");
+          hide(dimsEl);
+          hide(badgeEl);
+          hide(recEl);
+        }
+      };
+    </script>
+  </body>
+</html>

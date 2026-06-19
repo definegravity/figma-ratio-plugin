@@ -1,0 +1,14 @@
+{
+  "name": "figma-ratio-plugin",
+  "version": "1.0.0",
+  "description": "Figma plugin that shows the aspect ratio of the selected layer.",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "watch": "tsc -p tsconfig.json --watch"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.100.0",
+    "typescript": "^5.5.0"
+  }
+}
