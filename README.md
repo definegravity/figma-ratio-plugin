@@ -3,7 +3,18 @@
 Select any layer in Figma and a small panel shows its aspect ratio instantly.
 It updates the moment you select something else. When the dimensions are a clean
 ratio it shows the exact ratio (like `16 : 9`); when they aren't, it shows the
-decimal ratio and recommends the closest common ratio and how far off it is.
+decimal ratio and offers to snap to the closest common ratio (see below).
+
+When a layer is *close* to a common ratio but not quite on it, a button appears
+to make it pixel-perfect in one click. It snaps to the nearest whole-pixel size
+that lands exactly on the ratio, so the layer barely moves (e.g. 1437×811 →
+1440×810).
+
+A **Lock ratio** button toggles Figma's "constrain proportions" for the selected
+layer, so resizing keeps its aspect ratio. The button shows whether the ratio is
+currently locked.
+
+The ratios it recognises: 16:9, 3:2, 4:3, 3:4, 2:3, 9:16.
 
 No more copying width and height into an online ratio calculator.
 

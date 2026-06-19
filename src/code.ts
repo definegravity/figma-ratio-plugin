@@ -4,7 +4,7 @@
 // works out the ratio, and sends ready-to-display strings to ui.html.
 // All the maths lives here (typed) — the panel only renders what it receives.
 
-figma.showUI(__html__, { width: 260, height: 240, themeColors: true });
+figma.showUI(__html__, { width: 260, height: 340, themeColors: true });
 
 // --- Ratio maths (pure functions) -----------------------------------------
 
@@ -16,39 +16,53 @@ function gcd(a: number, b: number): number {
 interface CommonRatio {
   label: string;
   value: number; // width / height as a decimal
+  a?: number; // integer ratio terms — present when the ratio can snap to
+  b?: number; // whole pixels (everything except the golden ratio)
 }
 
-// Common aspect ratios we recognise, landscape and portrait.
-// Landscape covers the standard screen/video resolutions (480p through 8K,
-// the *GA display family, ultrawide); each has a portrait inverse below it.
+/** Build a snappable common ratio from its integer terms. */
+function r(label: string, a: number, b: number): CommonRatio {
+  return { label, a, b, value: a / b };
+}
+
+// The aspect ratios we recognise, landscape and portrait.
 const COMMON_RATIOS: CommonRatio[] = [
-  { label: "21:9", value: 21 / 9 }, // ultrawide
-  { label: "16:9", value: 16 / 9 }, // 720p/1080p/4K/8K, WXGA, WQHD
-  { label: "17:10", value: 17 / 10 }, // WSVGA (1024×600)
-  { label: "5:3", value: 5 / 3 }, // WXGA (1280×768)
-  { label: "1.618:1", value: 1.618 }, // golden ratio
-  { label: "16:10", value: 16 / 10 }, // WXGA/WUXGA/WSXGA+
-  { label: "3:2", value: 3 / 2 }, // 480p
-  { label: "4:3", value: 4 / 3 }, // SVGA/XGA/UXGA
-  { label: "5:4", value: 5 / 4 }, // 576p, SXGA
-  { label: "1:1", value: 1 }, // square
-  { label: "4:5", value: 4 / 5 },
-  { label: "3:4", value: 3 / 4 },
-  { label: "2:3", value: 2 / 3 },
-  { label: "3:5", value: 3 / 5 },
-  { label: "10:17", value: 10 / 17 },
-  { label: "9:16", value: 9 / 16 },
-  { label: "9:21", value: 9 / 21 },
+  r("16:9", 16, 9),
+  r("3:2", 3, 2),
+  r("4:3", 4, 3),
+  r("3:4", 3, 4),
+  r("2:3", 2, 3),
+  r("9:16", 9, 16),
 ];
+
+interface SnapTarget {
+  label: string;
+  w: number;
+  h: number;
+}
+
+/**
+ * Nearest whole-pixel size that lands exactly on a common ratio. Picks the
+ * integer multiple k closest to the current size, so the layer barely moves
+ * (e.g. 1437×811 against 16:9 -> 1440×810). Returns null if the ratio can't
+ * snap (golden) or the layer is already pixel-perfect.
+ */
+function snapTarget(
+  width: number,
+  height: number,
+  ratio: CommonRatio
+): SnapTarget | null {
+  if (ratio.a === undefined || ratio.b === undefined) return null;
+  const k = Math.max(1, Math.round((width / ratio.a + height / ratio.b) / 2));
+  const w = ratio.a * k;
+  const h = ratio.b * k;
+  if (w === Math.round(width) && h === Math.round(height)) return null;
+  return { label: ratio.label, w, h };
+}
 
 /** Tidy a number for display: round to 2dp and drop trailing zeros. */
 function formatNum(n: number): string {
   return parseFloat(n.toFixed(2)).toString();
-}
-
-/** Space out colons so labels read nicely in the big headline: 16:9 -> 16 : 9. */
-function spaceColons(label: string): string {
-  return label.replace(/:/g, " : ");
 }
 
 interface RatioPayload {
@@ -56,7 +70,10 @@ interface RatioPayload {
   ratio: string;
   exact: boolean;
   dimensions: string;
-  recommendation: string | null;
+  w: number; // actual layer size, so the panel can draw a box of the right shape
+  h: number;
+  snap: SnapTarget | null;
+  locked?: boolean | null; // constrain-proportions state; null if unsupported
 }
 
 type EmptyPayload = { kind: "empty" | "multi" | "zero"; message: string };
@@ -88,41 +105,45 @@ function describeRatio(width: number, height: number): Payload {
   const dimensions = `${formatNum(width)} × ${formatNum(height)}`;
 
   // Prefer the recognisable named ratio. If the layer matches a common ratio
-  // (allowing for sub-pixel rounding), show that name as the headline.
+  // (allowing for sub-pixel rounding), show that name as the headline. Already
+  // on the ratio, so nothing to snap.
   if (percentOff < 0.2) {
     return {
       kind: "ratio",
-      ratio: spaceColons(closest.label),
+      ratio: closest.label,
       exact: true,
       dimensions,
-      recommendation: null,
+      w: width,
+      h: height,
+      snap: null,
     };
   }
 
   // Not a common ratio, but the reduced terms are small: it's still an exact,
-  // tidy ratio (e.g. 7:4). Show it, and hint at the nearest common ratio if
-  // it's close enough to be useful context.
+  // tidy ratio (e.g. 7:4). Show it, and when it's close to a common ratio,
+  // offer to snap to it.
   if (a <= 40 && b <= 40) {
     return {
       kind: "ratio",
-      ratio: `${a} : ${b}`,
+      ratio: `${a}:${b}`,
       exact: true,
       dimensions,
-      recommendation:
-        percentOff < 2
-          ? `Closest common: ${spaceColons(closest.label)} · off by ${percentOff.toFixed(1)}%`
-          : null,
+      w: width,
+      h: height,
+      snap: percentOff < 2 ? snapTarget(width, height, closest) : null,
     };
   }
 
-  // Otherwise it's a messy ratio: show the decimal form and recommend the
-  // closest common ratio.
+  // Otherwise it's a messy ratio: show the decimal form and offer to snap to
+  // the closest common ratio.
   return {
     kind: "ratio",
-    ratio: `${formatNum(decimal)} : 1`,
+    ratio: `${formatNum(decimal)}:1`,
     exact: false,
     dimensions,
-    recommendation: `≈ ${spaceColons(closest.label)} · off by ${percentOff.toFixed(1)}%`,
+    w: width,
+    h: height,
+    snap: snapTarget(width, height, closest),
   };
 }
 
@@ -139,6 +160,10 @@ function update(): void {
   } else {
     const node = selection[0];
     payload = describeRatio(node.width, node.height);
+    if (payload.kind === "ratio") {
+      payload.locked =
+        "constrainProportions" in node ? node.constrainProportions : null;
+    }
   }
 
   figma.ui.postMessage(payload);
@@ -146,3 +171,33 @@ function update(): void {
 
 update();
 figma.on("selectionchange", update);
+
+// Handle actions from the panel: snap to a pixel-perfect ratio, or lock/unlock
+// the layer's proportions (Figma's "constrain proportions").
+figma.ui.onmessage = (msg: { type?: string; w?: number; h?: number }) => {
+  const selection = figma.currentPage.selection;
+  if (selection.length !== 1) return;
+  const node = selection[0];
+
+  if (msg.type === "snap" && msg.w !== undefined && msg.h !== undefined) {
+    if (!("resize" in node)) {
+      figma.notify("This layer can't be resized.");
+      return;
+    }
+    try {
+      node.resize(msg.w, msg.h);
+      figma.notify(`Resized to ${msg.w} × ${msg.h}`);
+    } catch (e) {
+      figma.notify("Couldn't resize this layer.");
+    }
+    update();
+  } else if (msg.type === "toggleLock") {
+    if (!("constrainProportions" in node)) {
+      figma.notify("This layer can't lock its ratio.");
+      return;
+    }
+    node.constrainProportions = !node.constrainProportions;
+    figma.notify(node.constrainProportions ? "Ratio locked" : "Ratio unlocked");
+    update();
+  }
+};

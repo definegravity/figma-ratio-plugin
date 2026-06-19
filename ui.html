@@ -23,38 +23,118 @@
         justify-content: center;
         text-align: center;
       }
-      #ratio {
-        font-size: 40px;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        line-height: 1.1;
+
+      /* The ratio "stage": a dashed box (sized to the layer's proportions) with
+         a crossed-out X behind the big ratio + dimensions. */
+      #stage {
+        position: relative;
+        width: 100%;
+        height: 150px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
-      #dimensions {
-        margin-top: 10px;
-        font-size: 12px;
-        color: var(--figma-color-text-secondary, #888);
-        font-variant-numeric: tabular-nums;
+      #box {
+        position: relative;
+        box-sizing: border-box;
+        border: 1.5px dashed var(--figma-color-text, #fff);
+        border-radius: 12px;
       }
-      #recommendation {
-        margin-top: 14px;
-        font-size: 12px;
-        padding: 5px 10px;
+      #cross {
+        position: absolute;
+        inset: 12px; /* keep the X clear of the rounded corners */
+      }
+      #cross line {
+        stroke: var(--figma-color-text, #fff);
+        stroke-width: 1.5;
+        stroke-dasharray: 4 4;
+        opacity: 0.45;
+      }
+      #label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* Solid block behind the text so the X doesn't run through it. */
+      #label-inner {
+        background: var(--figma-color-bg, #fff);
+        padding: 2px 12px;
         border-radius: 6px;
-        background: var(--figma-color-bg-secondary, #f0f0f0);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      #ratio {
+        font-size: 46px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -1px;
         color: var(--figma-color-text, #000);
       }
-      #exact-badge {
+      #dimensions {
         margin-top: 8px;
-        font-size: 10px;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        color: var(--figma-color-text-secondary, #888);
+        font-size: 13px;
+        color: var(--figma-color-text-secondary, #adadad);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Plain-message state (no selection, etc.) — no box, smaller text. */
+      .message #box {
+        display: none;
+      }
+      .message #label-inner {
+        background: transparent;
       }
       .message #ratio {
         font-size: 16px;
         font-weight: 400;
+        letter-spacing: 0;
         color: var(--figma-color-text-secondary, #888);
       }
+
+      /* Buttons (unchanged). */
+      #snap {
+        margin-top: 16px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.3;
+        padding: 8px 14px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        background: var(--figma-color-bg-brand, #0d99ff);
+        color: var(--figma-color-text-onbrand, #fff);
+      }
+      #snap:hover {
+        background: var(--figma-color-bg-brand-hover, #0a7ace);
+      }
+      #snap:active {
+        transform: translateY(1px);
+      }
+      #lock {
+        margin-top: 10px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 7px 14px;
+        border: 1px solid var(--figma-color-border, #e6e6e6);
+        border-radius: 6px;
+        cursor: pointer;
+        background: transparent;
+        color: var(--figma-color-text, #000);
+      }
+      #lock:hover {
+        background: var(--figma-color-bg-secondary, #f0f0f0);
+      }
+      #lock.active {
+        background: var(--figma-color-bg-selected, #e5f0ff);
+        border-color: var(--figma-color-border-selected, #0d99ff);
+        color: var(--figma-color-text, #000);
+      }
+
       .hidden {
         display: none !important;
       }
@@ -62,18 +142,37 @@
   </head>
   <body>
     <div id="panel" class="message">
-      <div id="ratio">Select a layer</div>
-      <div id="dimensions" class="hidden"></div>
-      <div id="exact-badge" class="hidden">Exact</div>
-      <div id="recommendation" class="hidden"></div>
+      <div id="stage">
+        <div id="box">
+          <svg id="cross" preserveAspectRatio="none">
+            <line x1="0" y1="0"></line>
+            <line x1="0" y1="0"></line>
+          </svg>
+        </div>
+        <div id="label">
+          <div id="label-inner">
+            <div id="ratio">Select a layer</div>
+            <div id="dimensions" class="hidden"></div>
+          </div>
+        </div>
+      </div>
+      <button id="snap" class="hidden"></button>
+      <button id="lock" class="hidden"></button>
     </div>
 
     <script>
       var panel = document.getElementById("panel");
+      var boxEl = document.getElementById("box");
+      var crossEl = document.getElementById("cross");
+      var crossLines = crossEl.querySelectorAll("line");
       var ratioEl = document.getElementById("ratio");
       var dimsEl = document.getElementById("dimensions");
-      var badgeEl = document.getElementById("exact-badge");
-      var recEl = document.getElementById("recommendation");
+      var snapEl = document.getElementById("snap");
+      var lockEl = document.getElementById("lock");
+
+      // Largest the proportion box is allowed to get inside the panel.
+      var MAX_W = 196;
+      var MAX_H = 120;
 
       function show(el, text) {
         el.textContent = text;
@@ -81,6 +180,27 @@
       }
       function hide(el) {
         el.classList.add("hidden");
+      }
+
+      // Size the dashed box to the layer's proportions and draw the X.
+      function drawBox(w, h) {
+        if (!(w > 0 && h > 0)) {
+          hide(boxEl);
+          return;
+        }
+        var scale = Math.min(MAX_W / w, MAX_H / h);
+        var bw = Math.max(1, Math.round(w * scale));
+        var bh = Math.max(1, Math.round(h * scale));
+        boxEl.style.width = bw + "px";
+        boxEl.style.height = bh + "px";
+        crossEl.setAttribute("viewBox", "0 0 " + bw + " " + bh);
+        crossLines[0].setAttribute("x2", bw);
+        crossLines[0].setAttribute("y2", bh);
+        crossLines[1].setAttribute("x1", bw);
+        crossLines[1].setAttribute("y1", 0);
+        crossLines[1].setAttribute("x2", 0);
+        crossLines[1].setAttribute("y2", bh);
+        boxEl.classList.remove("hidden");
       }
 
       onmessage = function (event) {
@@ -91,27 +211,51 @@
           panel.classList.remove("message");
           show(ratioEl, msg.ratio);
           show(dimsEl, msg.dimensions);
+          drawBox(msg.w, msg.h);
 
-          if (msg.exact) {
-            show(badgeEl, "Exact");
+          if (msg.snap) {
+            snapEl.snapData = msg.snap;
+            show(
+              snapEl,
+              "Make it " + msg.snap.label + " · " + msg.snap.w + " × " + msg.snap.h
+            );
           } else {
-            hide(badgeEl);
+            snapEl.snapData = null;
+            hide(snapEl);
           }
 
-          if (msg.recommendation) {
-            show(recEl, msg.recommendation);
+          if (msg.locked === true || msg.locked === false) {
+            show(lockEl, msg.locked ? "Ratio locked · Unlock" : "Lock ratio");
+            lockEl.classList.toggle("active", msg.locked);
           } else {
-            hide(recEl);
+            hide(lockEl);
           }
         } else {
           // empty / multi / zero — a plain message
           panel.classList.add("message");
-          ratioEl.textContent = msg.message;
-          ratioEl.classList.remove("hidden");
+          show(ratioEl, msg.message);
           hide(dimsEl);
-          hide(badgeEl);
-          hide(recEl);
+          hide(snapEl);
+          hide(lockEl);
         }
+      };
+
+      snapEl.onclick = function () {
+        if (!snapEl.snapData) return;
+        parent.postMessage(
+          {
+            pluginMessage: {
+              type: "snap",
+              w: snapEl.snapData.w,
+              h: snapEl.snapData.h,
+            },
+          },
+          "*"
+        );
+      };
+
+      lockEl.onclick = function () {
+        parent.postMessage({ pluginMessage: { type: "toggleLock" } }, "*");
       };
     </script>
   </body>
