@@ -38,11 +38,11 @@
         position: relative;
         box-sizing: border-box;
         border: 1.5px dashed var(--figma-color-text, #fff);
-        border-radius: 12px;
+        border-radius: 4px;
       }
       #cross {
         position: absolute;
-        inset: 12px; /* keep the X clear of the rounded corners */
+        inset: 4px; /* keep the X just clear of the corners */
       }
       #cross line {
         stroke: var(--figma-color-text, #fff);
@@ -67,7 +67,7 @@
         align-items: center;
       }
       #ratio {
-        font-size: 46px;
+        font-size: 52px;
         font-weight: 700;
         line-height: 1;
         letter-spacing: -1px;
@@ -94,45 +94,58 @@
         color: var(--figma-color-text-secondary, #888);
       }
 
-      /* Buttons (unchanged). */
+      /* Buttons: full-width, indigo. Snap is filled, lock is outlined. */
       #snap {
         margin-top: 16px;
+        width: 100%;
+        box-sizing: border-box;
+        display: block;
         font-family: inherit;
         font-size: 12px;
         font-weight: 500;
         line-height: 1.3;
-        padding: 8px 14px;
+        padding: 9px 14px;
         border: none;
-        border-radius: 6px;
+        border-radius: 8px;
         cursor: pointer;
-        background: var(--figma-color-bg-brand, #0d99ff);
-        color: var(--figma-color-text-onbrand, #fff);
+        background: #3054f4;
+        color: #fff;
+        text-align: center;
       }
       #snap:hover {
-        background: var(--figma-color-bg-brand-hover, #0a7ace);
+        background: #2848da;
       }
       #snap:active {
         transform: translateY(1px);
       }
+      #snap .dim {
+        color: rgba(255, 255, 255, 0.7);
+      }
       #lock {
         margin-top: 10px;
+        width: 100%;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
         font-family: inherit;
         font-size: 12px;
         font-weight: 500;
-        padding: 7px 14px;
-        border: 1px solid var(--figma-color-border, #e6e6e6);
-        border-radius: 6px;
+        padding: 8px 14px;
+        border: 2px solid #3054f4;
+        border-radius: 8px;
         cursor: pointer;
         background: transparent;
         color: var(--figma-color-text, #000);
       }
       #lock:hover {
-        background: var(--figma-color-bg-secondary, #f0f0f0);
+        background: rgba(48, 84, 244, 0.08);
       }
-      #lock.active {
-        background: var(--figma-color-bg-selected, #e5f0ff);
-        border-color: var(--figma-color-border-selected, #0d99ff);
-        color: var(--figma-color-text, #000);
+      #lock svg {
+        width: 15px;
+        height: 15px;
+        flex: none;
       }
 
       .hidden {
@@ -173,6 +186,20 @@
       // Largest the proportion box is allowed to get inside the panel.
       var MAX_W = 196;
       var MAX_H = 120;
+
+      // Padlock icons for the lock button (closed = will lock, open = will unlock).
+      var SVG_HEAD =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+      var ICON_LOCK =
+        SVG_HEAD +
+        '<rect x="5" y="11" width="14" height="10" rx="2"/>' +
+        '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>' +
+        '<circle cx="12" cy="16" r="1.1" fill="currentColor" stroke="none"/></svg>';
+      var ICON_UNLOCK =
+        SVG_HEAD +
+        '<rect x="5" y="11" width="14" height="10" rx="2"/>' +
+        '<path d="M8 11V7a4 4 0 0 1 7.5-1.5"/>' +
+        '<circle cx="12" cy="16" r="1.1" fill="currentColor" stroke="none"/></svg>';
 
       function show(el, text) {
         el.textContent = text;
@@ -215,18 +242,25 @@
 
           if (msg.snap) {
             snapEl.snapData = msg.snap;
-            show(
-              snapEl,
-              "Make it " + msg.snap.label + " · " + msg.snap.w + " × " + msg.snap.h
-            );
+            snapEl.innerHTML =
+              "Make it " +
+              msg.snap.label +
+              ' <span class="dim">(' +
+              msg.snap.w +
+              "×" +
+              msg.snap.h +
+              ")</span>";
+            snapEl.classList.remove("hidden");
           } else {
             snapEl.snapData = null;
             hide(snapEl);
           }
 
           if (msg.locked === true || msg.locked === false) {
-            show(lockEl, msg.locked ? "Ratio locked · Unlock" : "Lock ratio");
-            lockEl.classList.toggle("active", msg.locked);
+            lockEl.innerHTML = msg.locked
+              ? ICON_UNLOCK + "<span>Unlock ratio</span>"
+              : ICON_LOCK + "<span>Lock ratio</span>";
+            lockEl.classList.remove("hidden");
           } else {
             hide(lockEl);
           }
