@@ -65,6 +65,11 @@ function formatNum(n: number): string {
   return parseFloat(n.toFixed(2)).toString();
 }
 
+interface FillInfo {
+  mode: string; // friendly scale-mode label: Fill / Fit / Crop / Tile
+  warn: boolean; // true when resizing will distort the image (Crop)
+}
+
 interface RatioPayload {
   kind: "ratio";
   ratio: string;
@@ -74,6 +79,7 @@ interface RatioPayload {
   h: number;
   snap: SnapTarget | null;
   locked?: boolean | null; // constrain-proportions state; null if unsupported
+  fill?: FillInfo | null; // top-most image fill, if any; null when there's none
 }
 
 type EmptyPayload = { kind: "empty" | "multi" | "zero"; message: string };
@@ -147,30 +153,83 @@ function describeRatio(width: number, height: number): Payload {
   };
 }
 
-// --- Selection handling -----------------------------------------------------
+// --- Fill inspection --------------------------------------------------------
 
-function update(): void {
-  const selection = figma.currentPage.selection;
+const SCALE_MODE_LABELS: { [key: string]: string } = {
+  FILL: "Fill",
+  FIT: "Fit",
+  CROP: "Crop",
+  TILE: "Tile",
+};
 
-  let payload: Payload;
-  if (selection.length === 0) {
-    payload = { kind: "empty", message: "Select a layer" };
-  } else if (selection.length > 1) {
-    payload = { kind: "multi", message: "Select a single layer" };
-  } else {
-    const node = selection[0];
-    payload = describeRatio(node.width, node.height);
-    if (payload.kind === "ratio") {
-      payload.locked =
-        "constrainProportions" in node ? node.constrainProportions : null;
+/**
+ * Describe the top-most visible image fill on a node, so the panel can remind
+ * the user what they're dealing with. Only "Crop" warns: it uses a fixed crop
+ * transform, so a non-proportional resize stretches the image. Fill and Fit
+ * preserve the image's own aspect ratio, so they're informational only.
+ */
+function describeFill(node: SceneNode): FillInfo | null {
+  if (!("fills" in node)) return null;
+  const fills = node.fills;
+  if (fills === figma.mixed || !Array.isArray(fills)) return null;
+
+  // Later entries paint on top, so the last visible image fill is the one the
+  // user actually sees.
+  let image: ImagePaint | null = null;
+  for (const paint of fills) {
+    if (paint.type === "IMAGE" && paint.visible !== false) {
+      image = paint;
     }
   }
+  if (!image) return null;
 
+  return {
+    mode: SCALE_MODE_LABELS[image.scaleMode] || image.scaleMode,
+    warn: image.scaleMode === "CROP",
+  };
+}
+
+// --- Selection handling -----------------------------------------------------
+
+function buildPayload(): Payload {
+  const selection = figma.currentPage.selection;
+
+  if (selection.length === 0) {
+    return { kind: "empty", message: "Select a layer" };
+  }
+  if (selection.length > 1) {
+    return { kind: "multi", message: "Select a single layer" };
+  }
+
+  const node = selection[0];
+  const payload = describeRatio(node.width, node.height);
+  if (payload.kind === "ratio") {
+    payload.locked =
+      "constrainProportions" in node ? node.constrainProportions : null;
+    payload.fill = describeFill(node);
+  }
+  return payload;
+}
+
+// Last payload we sent, serialised. We post to the panel only when something
+// actually changed, so the poll below stays cheap.
+let lastSent = "";
+
+function update(): void {
+  const payload = buildPayload();
+  const serialised = JSON.stringify(payload);
+  if (serialised === lastSent) return;
+  lastSent = serialised;
   figma.ui.postMessage(payload);
 }
 
 update();
 figma.on("selectionchange", update);
+
+// Figma doesn't fire selectionchange when you resize the already-selected
+// layer, so poll to keep the dimensions live. The dedupe guard in update()
+// means an idle selection costs next to nothing.
+setInterval(update, 150);
 
 // Handle actions from the panel: snap to a pixel-perfect ratio, or lock/unlock
 // the layer's proportions (Figma's "constrain proportions").

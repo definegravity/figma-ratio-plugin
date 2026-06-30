@@ -94,6 +94,35 @@
         color: var(--figma-color-text-secondary, #888);
       }
 
+      /* Image-fill badge: always shows the fill mode; turns amber when the
+         mode is Crop, which stretches on a non-proportional resize. */
+      #fill {
+        margin-top: 14px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        box-sizing: border-box;
+        max-width: 100%;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1.3;
+        padding: 5px 10px;
+        border-radius: 6px;
+        text-align: left;
+        background: var(--figma-color-bg-secondary, #f0f0f0);
+        color: var(--figma-color-text-secondary, #888);
+      }
+      #fill svg {
+        width: 13px;
+        height: 13px;
+        flex: none;
+      }
+      #fill.warn {
+        background: rgba(217, 137, 10, 0.13);
+        color: #c27803;
+        font-weight: 600;
+      }
+
       /* Buttons: full-width, indigo. Snap is filled, lock is outlined. */
       #snap {
         margin-top: 16px;
@@ -169,6 +198,7 @@
           </div>
         </div>
       </div>
+      <div id="fill" class="hidden"></div>
       <button id="snap" class="hidden"></button>
       <button id="lock" class="hidden"></button>
     </div>
@@ -180,6 +210,7 @@
       var crossLines = crossEl.querySelectorAll("line");
       var ratioEl = document.getElementById("ratio");
       var dimsEl = document.getElementById("dimensions");
+      var fillEl = document.getElementById("fill");
       var snapEl = document.getElementById("snap");
       var lockEl = document.getElementById("lock");
 
@@ -200,6 +231,19 @@
         '<rect x="5" y="11" width="14" height="10" rx="2"/>' +
         '<path d="M8 11V7a4 4 0 0 1 7.5-1.5"/>' +
         '<circle cx="12" cy="16" r="1.1" fill="currentColor" stroke="none"/></svg>';
+
+      // Fill-badge icons: an image glyph for the informational state, a warning
+      // triangle when a cropped image will stretch.
+      var ICON_IMAGE =
+        SVG_HEAD +
+        '<rect x="3" y="3" width="18" height="18" rx="2"/>' +
+        '<circle cx="8.5" cy="8.5" r="1.5"/>' +
+        '<path d="M21 15l-5-5L5 21"/></svg>';
+      var ICON_WARN =
+        SVG_HEAD +
+        '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>' +
+        '<line x1="12" y1="9" x2="12" y2="13"/>' +
+        '<circle cx="12" cy="17" r="1.1" fill="currentColor" stroke="none"/></svg>';
 
       function show(el, text) {
         el.textContent = text;
@@ -256,6 +300,20 @@
             hide(snapEl);
           }
 
+          if (msg.fill) {
+            if (msg.fill.warn) {
+              fillEl.className = "warn";
+              fillEl.innerHTML =
+                ICON_WARN + "<span>Cropped — resizing will stretch it</span>";
+            } else {
+              fillEl.className = "";
+              fillEl.innerHTML =
+                ICON_IMAGE + "<span>Image fill: " + msg.fill.mode + "</span>";
+            }
+          } else {
+            hide(fillEl);
+          }
+
           if (msg.locked === true || msg.locked === false) {
             lockEl.innerHTML = msg.locked
               ? ICON_UNLOCK + "<span>Unlock ratio</span>"
@@ -269,6 +327,7 @@
           panel.classList.add("message");
           show(ratioEl, msg.message);
           hide(dimsEl);
+          hide(fillEl);
           hide(snapEl);
           hide(lockEl);
         }
