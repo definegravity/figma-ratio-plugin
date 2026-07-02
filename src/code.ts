@@ -25,14 +25,23 @@ function r(label: string, a: number, b: number): CommonRatio {
   return { label, a, b, value: a / b };
 }
 
-// The aspect ratios we recognise, landscape and portrait.
+// The aspect ratios we recognise, ordered widest (landscape) to tallest
+// (portrait).
 const COMMON_RATIOS: CommonRatio[] = [
+  r("3:1", 3, 1),
+  r("21:9", 21, 9),
+  r("2:1", 2, 1),
   r("16:9", 16, 9),
   r("3:2", 3, 2),
   r("4:3", 4, 3),
+  r("5:4", 5, 4),
+  r("1:1", 1, 1),
+  r("4:5", 4, 5),
   r("3:4", 3, 4),
   r("2:3", 2, 3),
   r("9:16", 9, 16),
+  r("1:2", 1, 2),
+  r("1:3", 1, 3),
 ];
 
 interface SnapTarget {
@@ -70,6 +79,19 @@ interface FillInfo {
   warn: boolean; // true when resizing will distort the image (Crop)
 }
 
+interface RatioOption {
+  label: string;
+  a: number;
+  b: number;
+}
+
+// The dropdown's menu: every snappable common ratio, in list order. Derived
+// from COMMON_RATIOS so the two can never drift apart.
+const RATIO_OPTIONS: RatioOption[] = COMMON_RATIOS.filter(
+  (ratio): ratio is CommonRatio & { a: number; b: number } =>
+    ratio.a !== undefined && ratio.b !== undefined
+).map((ratio) => ({ label: ratio.label, a: ratio.a, b: ratio.b }));
+
 interface RatioPayload {
   kind: "ratio";
   ratio: string;
@@ -80,6 +102,8 @@ interface RatioPayload {
   snap: SnapTarget | null;
   locked?: boolean | null; // constrain-proportions state; null if unsupported
   fill?: FillInfo | null; // top-most image fill, if any; null when there's none
+  resizable?: boolean; // can the layer be resized (drives the ratio controls)
+  ratios?: RatioOption[]; // options for the "change ratio" dropdown
 }
 
 type EmptyPayload = { kind: "empty" | "multi" | "zero"; message: string };
@@ -207,6 +231,8 @@ function buildPayload(): Payload {
     payload.locked =
       "constrainProportions" in node ? node.constrainProportions : null;
     payload.fill = describeFill(node);
+    payload.resizable = "resize" in node;
+    payload.ratios = RATIO_OPTIONS;
   }
   return payload;
 }
@@ -233,7 +259,13 @@ setInterval(update, 150);
 
 // Handle actions from the panel: snap to a pixel-perfect ratio, or lock/unlock
 // the layer's proportions (Figma's "constrain proportions").
-figma.ui.onmessage = (msg: { type?: string; w?: number; h?: number }) => {
+figma.ui.onmessage = (msg: {
+  type?: string;
+  w?: number;
+  h?: number;
+  a?: number;
+  b?: number;
+}) => {
   const selection = figma.currentPage.selection;
   if (selection.length !== 1) return;
   const node = selection[0];
@@ -246,6 +278,26 @@ figma.ui.onmessage = (msg: { type?: string; w?: number; h?: number }) => {
     try {
       node.resize(msg.w, msg.h);
       figma.notify(`Resized to ${msg.w} × ${msg.h}`);
+    } catch (e) {
+      figma.notify("Couldn't resize this layer.");
+    }
+    update();
+  } else if (msg.type === "setRatio" && msg.a && msg.b) {
+    // Change to a chosen ratio. Anchor on the current width and pick the
+    // whole-pixel multiple of the ratio closest to it, so the result lands
+    // exactly on the ratio. (Holding the exact width and rounding height
+    // would drift: 316 wide at 21:9 gives 316×135 = 2.34:1, not a clean
+    // 21:9. Snapping to a multiple gives 315×135.)
+    if (!("resize" in node)) {
+      figma.notify("This layer can't be resized.");
+      return;
+    }
+    const k = Math.max(1, Math.round(node.width / msg.a));
+    const w = msg.a * k;
+    const h = msg.b * k;
+    try {
+      node.resize(w, h);
+      figma.notify(`Resized to ${msg.a}:${msg.b} (${w}×${h})`);
     } catch (e) {
       figma.notify("Couldn't resize this layer.");
     }

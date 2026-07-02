@@ -124,9 +124,19 @@
       }
 
       /* Buttons: full-width, indigo. Snap is filled, lock is outlined. */
-      #snap {
+
+      /* Actions row: snap button (grows) + square chevron that opens the
+         ratio menu. Positioned so the menu can anchor to it. */
+      #actions {
+        position: relative;
         margin-top: 16px;
         width: 100%;
+        display: flex;
+        gap: 8px;
+      }
+      #snap {
+        flex: 1 1 auto;
+        min-width: 0;
         box-sizing: border-box;
         display: block;
         font-family: inherit;
@@ -149,6 +159,76 @@
       }
       #snap .dim {
         color: rgba(255, 255, 255, 0.7);
+      }
+
+      /* Square chevron button. */
+      #ratio-toggle {
+        flex: none;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        padding: 0;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        background: #3054f4;
+        color: #fff;
+      }
+      #ratio-toggle:hover {
+        background: #2848da;
+      }
+      #ratio-toggle svg {
+        width: 16px;
+        height: 16px;
+        transition: transform 0.12s ease;
+      }
+      #ratio-toggle.open svg {
+        transform: rotate(180deg);
+      }
+
+      /* Ratio menu: a popover anchored above the actions row. */
+      #ratio-menu {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(100% + 6px);
+        z-index: 10;
+        max-height: 220px;
+        overflow-y: auto;
+        padding: 4px;
+        box-sizing: border-box;
+        background: var(--figma-color-bg, #fff);
+        border: 1px solid var(--figma-color-border, rgba(0, 0, 0, 0.1));
+        border-radius: 8px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      }
+      .ratio-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 12px;
+        color: var(--figma-color-text, #000);
+      }
+      .ratio-item:hover {
+        background: var(--figma-color-bg-hover, rgba(0, 0, 0, 0.06));
+      }
+      .ratio-item .rlabel {
+        font-weight: 600;
+      }
+      .ratio-item .rsize {
+        color: var(--figma-color-text-secondary, #888);
+        font-variant-numeric: tabular-nums;
+      }
+      .ratio-item.current .rlabel::after {
+        content: " ·  current";
+        font-weight: 400;
+        color: var(--figma-color-text-secondary, #888);
       }
       #lock {
         margin-top: 10px;
@@ -199,7 +279,11 @@
         </div>
       </div>
       <div id="fill" class="hidden"></div>
-      <button id="snap" class="hidden"></button>
+      <div id="actions" class="hidden">
+        <button id="snap" class="hidden"></button>
+        <button id="ratio-toggle" class="hidden" title="Change ratio"></button>
+        <div id="ratio-menu" class="hidden"></div>
+      </div>
       <button id="lock" class="hidden"></button>
     </div>
 
@@ -211,8 +295,17 @@
       var ratioEl = document.getElementById("ratio");
       var dimsEl = document.getElementById("dimensions");
       var fillEl = document.getElementById("fill");
+      var actionsEl = document.getElementById("actions");
       var snapEl = document.getElementById("snap");
+      var toggleEl = document.getElementById("ratio-toggle");
+      var menuEl = document.getElementById("ratio-menu");
       var lockEl = document.getElementById("lock");
+
+      // Current layer width and ratio list, kept so the menu can preview the
+      // size each ratio would produce and act on a pick.
+      var currentW = 0;
+      var currentRatios = [];
+      var currentRatioLabel = "";
 
       // Largest the proportion box is allowed to get inside the panel.
       var MAX_W = 196;
@@ -244,6 +337,8 @@
         '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>' +
         '<line x1="12" y1="9" x2="12" y2="13"/>' +
         '<circle cx="12" cy="17" r="1.1" fill="currentColor" stroke="none"/></svg>';
+      var ICON_CHEVRON =
+        SVG_HEAD + '<polyline points="6 9 12 15 18 9"/></svg>';
 
       function show(el, text) {
         el.textContent = text;
@@ -274,6 +369,88 @@
         boxEl.classList.remove("hidden");
       }
 
+      // Whole-pixel size a ratio would produce, anchored on the current width.
+      // Mirrors the plugin's setRatio maths so the preview matches the result.
+      function ratioSize(a, b) {
+        var k = Math.max(1, Math.round(currentW / a));
+        return { w: a * k, h: b * k };
+      }
+
+      function buildMenu() {
+        var html = "";
+        for (var i = 0; i < currentRatios.length; i++) {
+          var opt = currentRatios[i];
+          var isCurrent = opt.label === currentRatioLabel;
+          var sz = ratioSize(opt.a, opt.b);
+          html +=
+            '<div class="ratio-item' +
+            (isCurrent ? " current" : "") +
+            '" data-a="' +
+            opt.a +
+            '" data-b="' +
+            opt.b +
+            '"><span class="rlabel">' +
+            opt.label +
+            '</span><span class="rsize">' +
+            sz.w +
+            " × " +
+            sz.h +
+            "</span></div>";
+        }
+        menuEl.innerHTML = html;
+      }
+
+      function openMenu() {
+        buildMenu();
+        menuEl.classList.remove("hidden");
+        toggleEl.classList.add("open");
+      }
+      function closeMenu() {
+        menuEl.classList.add("hidden");
+        toggleEl.classList.remove("open");
+      }
+      function toggleMenu() {
+        if (menuEl.classList.contains("hidden")) openMenu();
+        else closeMenu();
+      }
+
+      // Draw the snap button + chevron for the current selection. When there's
+      // no snap suggestion, the main button becomes the menu opener instead.
+      function renderActions(msg) {
+        if (!(msg.resizable && currentRatios.length > 0)) {
+          closeMenu();
+          hide(actionsEl);
+          return;
+        }
+        actionsEl.classList.remove("hidden");
+
+        // The chevron is the core "change ratio" control, so keep it present in
+        // both states. The wide button is the snap shortcut when the layer is
+        // near a ratio, otherwise it opens the menu too.
+        if (msg.snap) {
+          snapEl.mode = "snap";
+          snapEl.snapData = msg.snap;
+          snapEl.innerHTML =
+            "Make it " +
+            msg.snap.label +
+            ' <span class="dim">(' +
+            msg.snap.w +
+            "×" +
+            msg.snap.h +
+            ")</span>";
+        } else {
+          snapEl.mode = "menu";
+          snapEl.snapData = null;
+          snapEl.innerHTML = "Change ratio";
+        }
+        toggleEl.innerHTML = ICON_CHEVRON;
+        toggleEl.classList.remove("hidden");
+        snapEl.classList.remove("hidden");
+
+        // Keep previews in sync with the live width while the menu is open.
+        if (!menuEl.classList.contains("hidden")) buildMenu();
+      }
+
       onmessage = function (event) {
         var msg = event.data.pluginMessage;
         if (!msg) return;
@@ -284,21 +461,10 @@
           show(dimsEl, msg.dimensions);
           drawBox(msg.w, msg.h);
 
-          if (msg.snap) {
-            snapEl.snapData = msg.snap;
-            snapEl.innerHTML =
-              "Make it " +
-              msg.snap.label +
-              ' <span class="dim">(' +
-              msg.snap.w +
-              "×" +
-              msg.snap.h +
-              ")</span>";
-            snapEl.classList.remove("hidden");
-          } else {
-            snapEl.snapData = null;
-            hide(snapEl);
-          }
+          currentW = msg.w;
+          currentRatios = msg.ratios || [];
+          currentRatioLabel = msg.ratio;
+          renderActions(msg);
 
           if (msg.fill) {
             if (msg.fill.warn) {
@@ -328,12 +494,19 @@
           show(ratioEl, msg.message);
           hide(dimsEl);
           hide(fillEl);
+          closeMenu();
+          hide(actionsEl);
           hide(snapEl);
+          hide(toggleEl);
           hide(lockEl);
         }
       };
 
       snapEl.onclick = function () {
+        if (snapEl.mode === "menu") {
+          toggleMenu();
+          return;
+        }
         if (!snapEl.snapData) return;
         parent.postMessage(
           {
@@ -346,6 +519,33 @@
           "*"
         );
       };
+
+      toggleEl.onclick = function () {
+        toggleMenu();
+      };
+
+      menuEl.onclick = function (event) {
+        var item = event.target.closest(".ratio-item");
+        if (!item) return;
+        parent.postMessage(
+          {
+            pluginMessage: {
+              type: "setRatio",
+              a: parseInt(item.getAttribute("data-a"), 10),
+              b: parseInt(item.getAttribute("data-b"), 10),
+            },
+          },
+          "*"
+        );
+        closeMenu();
+      };
+
+      // Close the menu on any click outside the actions row.
+      document.addEventListener("click", function (event) {
+        if (menuEl.classList.contains("hidden")) return;
+        if (actionsEl.contains(event.target)) return;
+        closeMenu();
+      });
 
       lockEl.onclick = function () {
         parent.postMessage({ pluginMessage: { type: "toggleLock" } }, "*");
