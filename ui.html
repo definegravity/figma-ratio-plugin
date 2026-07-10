@@ -402,6 +402,11 @@
 
       function openMenu() {
         buildMenu();
+        // The menu opens upward, so cap its height to the space above the
+        // actions row (less a small margin) — otherwise a long list spills
+        // past the top of the plugin window and the first rows get clipped.
+        var top = actionsEl.getBoundingClientRect().top;
+        menuEl.style.maxHeight = Math.max(96, top - 12) + "px";
         menuEl.classList.remove("hidden");
         toggleEl.classList.add("open");
       }
