@@ -230,6 +230,18 @@
         font-weight: 400;
         color: var(--figma-color-text-secondary, #888);
       }
+      /* Section headers grouping the menu into Landscape / Square / Portrait. */
+      .ratio-group {
+        padding: 9px 10px 3px;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--figma-color-text-secondary, #888);
+      }
+      .ratio-group:first-child {
+        padding-top: 3px;
+      }
       #lock {
         margin-top: 10px;
         width: 100%;
@@ -376,26 +388,46 @@
         return { w: a * k, h: b * k };
       }
 
+      function orientationOf(a, b) {
+        if (a > b) return "Landscape";
+        if (a < b) return "Portrait";
+        return "Square";
+      }
+
+      function ratioItemHtml(opt) {
+        var isCurrent = opt.label === currentRatioLabel;
+        var sz = ratioSize(opt.a, opt.b);
+        return (
+          '<div class="ratio-item' +
+          (isCurrent ? " current" : "") +
+          '" data-a="' +
+          opt.a +
+          '" data-b="' +
+          opt.b +
+          '"><span class="rlabel">' +
+          opt.label +
+          '</span><span class="rsize">' +
+          sz.w +
+          " × " +
+          sz.h +
+          "</span></div>"
+        );
+      }
+
+      // Menu section order: square leads, then landscape, then portrait. Within
+      // each, the source list order (widest to tallest) is preserved.
+      var RATIO_GROUPS = ["Square", "Landscape", "Portrait"];
+
       function buildMenu() {
         var html = "";
-        for (var i = 0; i < currentRatios.length; i++) {
-          var opt = currentRatios[i];
-          var isCurrent = opt.label === currentRatioLabel;
-          var sz = ratioSize(opt.a, opt.b);
-          html +=
-            '<div class="ratio-item' +
-            (isCurrent ? " current" : "") +
-            '" data-a="' +
-            opt.a +
-            '" data-b="' +
-            opt.b +
-            '"><span class="rlabel">' +
-            opt.label +
-            '</span><span class="rsize">' +
-            sz.w +
-            " × " +
-            sz.h +
-            "</span></div>";
+        for (var g = 0; g < RATIO_GROUPS.length; g++) {
+          var name = RATIO_GROUPS[g];
+          var items = currentRatios.filter(function (opt) {
+            return orientationOf(opt.a, opt.b) === name;
+          });
+          if (!items.length) continue;
+          html += '<div class="ratio-group">' + name + "</div>";
+          for (var i = 0; i < items.length; i++) html += ratioItemHtml(items[i]);
         }
         menuEl.innerHTML = html;
       }
