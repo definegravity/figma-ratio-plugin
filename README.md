@@ -1,20 +1,31 @@
 # Ratio — Figma plugin
 
 Select any layer in Figma and a small panel shows its aspect ratio instantly.
-It updates the moment you select something else. When the dimensions are a clean
-ratio it shows the exact ratio (like `16 : 9`); when they aren't, it shows the
-decimal ratio and offers to snap to the closest common ratio (see below).
+It updates the moment you select something else, and keeps up live as you resize
+the layer you already have selected. When the dimensions are a clean ratio it
+shows the exact ratio (like `16 : 9`); when they aren't, it shows the decimal
+ratio and offers to snap to the closest common ratio (see below).
 
-When a layer is *close* to a common ratio but not quite on it, a button appears
-to make it pixel-perfect in one click. It snaps to the nearest whole-pixel size
-that lands exactly on the ratio, so the layer barely moves (e.g. 1437×811 →
-1440×810).
+**Snap to pixel-perfect.** When a layer is *close* to a common ratio but not
+quite on it, a button appears to make it exact in one click. It snaps to the
+nearest whole-pixel size that lands exactly on the ratio, so the layer barely
+moves (e.g. 1437×811 becomes 1440×810).
 
-A **Lock ratio** button toggles Figma's "constrain proportions" for the selected
+**Change ratio.** A dropdown lets you resize the selected layer to any recognised
+ratio. It picks the nearest whole-pixel multiple so the result lands exactly on
+the ratio.
+
+**Lock ratio.** A button toggles Figma's "constrain proportions" for the selected
 layer, so resizing keeps its aspect ratio. The button shows whether the ratio is
 currently locked.
 
-The ratios it recognises: 16:9, 3:2, 4:3, 3:4, 2:3, 9:16.
+**Image warning.** If the layer has an image fill, the panel shows how that image
+is scaled (Fill, Fit, Crop or Tile) and warns you when a non-proportional resize
+would distort it (Crop mode).
+
+The ratios it recognises, widest to tallest: 3:1, 21:9, 2:1, 16:9, 3:2, 4:3, 5:4,
+1:1, 4:5, 3:4, 2:3, 9:16, 1:2, 1:3. Any other clean ratio with small whole-number
+terms (like 7:4) is shown as-is.
 
 No more copying width and height into an online ratio calculator.
 
