@@ -31,38 +31,40 @@ No more copying width and height into an online ratio calculator.
 
 ---
 
-## Set it up (you only do this once)
+## Try it out (for testers)
 
-1. **Install Node.** It's a free tool that lets the plugin's code be prepared.
-   Download the "LTS" version from <https://nodejs.org> and run the installer.
-2. **Open a terminal in this folder.** (In Finder, right-click the
-   `figma-ratio-plugin` folder → Services → "New Terminal at Folder", or use the
-   terminal you already have open here.)
-3. **Install the plugin's tools.** Type this and press return:
-   ```
-   npm install
-   ```
-4. **Prepare the code.** Type this and press return:
-   ```
-   npm run build
-   ```
-   This creates a `dist` folder with the file Figma actually runs.
+You don't need to install anything or run any commands. The plugin is already
+built and ready to import.
 
-## Load it into Figma
-
-1. Open the **Figma desktop app** (this doesn't work in the browser version).
-2. Go to **Plugins → Development → Import plugin from manifest…**
-3. Choose the **`manifest.json`** file inside this folder.
+1. **Get the folder.** Download or clone this `figma-ratio-plugin` folder to your
+   computer.
+2. **Open the Figma desktop app.** (This doesn't work in the browser version.)
+3. Go to **Plugins → Development → Import plugin from manifest…**
+4. Choose the **`manifest.json`** file inside this folder.
 
 That's it. The plugin now appears under **Plugins → Development → Ratio**. Run it,
 then click on any rectangle, frame, or layer to see its ratio.
 
-## If you ever want to change it
+## Changing the plugin (for developers)
 
-Edit the file you care about, then run `npm run build` again and reload the
-plugin in Figma (Plugins → Development → Ratio). If you'd rather not run the
-build command every time, leave this running in the terminal while you work and
-it rebuilds automatically on every save:
+Only needed if you want to edit the code. The built file (`dist/code.js`) is
+committed, so testers can skip all of this.
+
+1. **Install Node.** It's a free tool that prepares the plugin's code. Download
+   the "LTS" version from <https://nodejs.org> and run the installer.
+2. **Open a terminal in this folder** and install the build tools:
+   ```
+   npm install
+   ```
+3. **Edit** `src/code.ts` or `ui.html`, then **rebuild**:
+   ```
+   npm run build
+   ```
+   Reload the plugin in Figma (Plugins → Development → Ratio) to see the change,
+   and commit the updated `dist/code.js` so testers get it too.
+
+If you'd rather not run the build command every time, leave this running while
+you work and it rebuilds automatically on every save:
 
 ```
 npm run watch
@@ -78,5 +80,5 @@ npm run watch
 | `src/code.ts` | The brains: reads your selection and works out the ratio. |
 | `ui.html` | The little panel you see. |
 | `package.json` / `tsconfig.json` | Setup for the build step. |
-| `dist/` | Created by `npm run build` — the file Figma runs. (Not edited by hand.) |
+| `dist/code.js` | The file Figma actually runs. Built from `src/code.ts` by `npm run build`; committed so testers can import without building. Not edited by hand. |
 | `icon-128.png` / `icon-256.png` | Plugin icon (128×128 for publishing, plus a 2× version). |

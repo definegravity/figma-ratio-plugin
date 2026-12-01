@@ -1,4 +1,7 @@
 node_modules/
-dist/
 .DS_Store
 .claude/
+
+# dist/code.js is committed on purpose so testers can import the plugin
+# without installing Node or running the build. Rebuild it with `npm run build`
+# after changing src/code.ts, then commit the result.
