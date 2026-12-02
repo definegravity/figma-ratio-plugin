@@ -1,6 +1,6 @@
 # Ratio — Figma plugin
-   <img width="1920" height="1080" alt="file cover - 8" src="https://github.com/user-attachments/assets/bd71d861-d0cd-4707-9384-97c7a05511e9" />
-   Select any layer in Figma and a small panel shows its aspect ratio instantly.
+
+Select any layer in Figma and a small panel shows its aspect ratio instantly.
 It updates the moment you select something else, and keeps up live as you resize
 the layer you already have selected. When the dimensions are a clean ratio it
 shows the exact ratio (like `16 : 9`); when they aren't, it shows the decimal
@@ -28,6 +28,8 @@ The ratios it recognises, widest to tallest: 3:1, 21:9, 2:1, 16:9, 3:2, 4:3, 5:4
 terms (like 7:4) is shown as-is.
 
 No more copying width and height into an online ratio calculator.
+
+<img width="1920" height="1080" alt="file cover - 8" src="https://github.com/user-attachments/assets/bd71d861-d0cd-4707-9384-97c7a05511e9" />
 
 ---
 
