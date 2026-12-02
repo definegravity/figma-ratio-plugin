@@ -11,7 +11,7 @@ Figma's review, so it's available to the org straight away.
 | Field | File | Notes |
 | --- | --- | --- |
 | Icon | `icon-128.png` | 128×128, 1:1. `icon-256.png` is the 2× version. |
-| Cover art | `cover-1920x960.png` | 1920×960. Confirm the size against the modal; swap if it asks for different dimensions. |
+| Cover art | `cover-1920x1080.png` | 1920×1080 (16:9). Exported from the Scratchpad Figma file: the plugin panel beside a bento of ratio tiles. |
 
 ## Name
 
@@ -19,29 +19,30 @@ Ratio
 
 ## Tagline
 
-The aspect ratio of any layer, and a one-click way to clean it up.
+Reads the aspect ratio of any layer, and snaps a near-miss onto it in one click.
 
 ## Description
 
-Ratio shows the aspect ratio of whatever you have selected, and keeps up as you
-resize it. Select a layer and the panel reads its ratio straight away: a clean
-name like `16 : 9` when it lands on one, or the decimal ratio when it doesn't.
+Ratio reads the aspect ratio of whatever you have selected and keeps up as you
+resize, so you never stop to work it out. When the dimensions land on a common
+ratio it shows the clean name, like `16 : 9`; when they don't, it shows the
+decimal, so you always know exactly where a layer sits.
 
-When a layer sits close to a common ratio but not quite on it, Ratio offers to
-snap it to the nearest whole-pixel size that lands exactly on the ratio, so the
-layer barely moves (1437×811 becomes 1440×810). A dropdown resizes the selection
-to any ratio you choose, and a lock button toggles Figma's constrain-proportions,
-so resizing holds the shape.
+A layer often sits close to a ratio without quite hitting it. When that happens,
+Ratio offers to snap it to the nearest whole-pixel size that lands exactly on the
+ratio, so the layer barely moves: 1437 × 811 becomes 1440 × 810. A dropdown
+resizes the selection to any ratio you choose, and a lock button holds Figma's
+constrain-proportions on, so the shape stays put while you drag.
 
-If the layer carries an image fill, the panel names how that image is scaled
-(Fill, Fit, Crop or Tile) and warns you when a non-proportional resize would
-distort it.
+If the layer carries an image fill, the panel names how the image is scaled, Fill,
+Fit, Crop or Tile, and warns you before a non-proportional resize distorts it.
 
-The ratios it recognises, widest to tallest: 3:1, 21:9, 2:1, 16:9, 3:2, 4:3, 5:4,
-1:1, 4:5, 3:4, 2:3, 9:16, 1:2, 1:3. Any other clean ratio with small whole-number
-terms (like 7:4) is shown as it is.
+It recognises these ratios, widest to tallest: 3:1, 21:9, 2:1, 16:9, 3:2, 4:3,
+5:4, 1:1, 4:5, 3:4, 2:3, 9:16, 1:2, 1:3. Any other clean ratio with small
+whole-number terms, like 7:4, shows as it is.
 
-No more copying width and height into an online ratio calculator.
+I built Ratio to stop copying width and height into a calculator in another tab.
+Now the number is just there, in the file, while you work.
 
 ## Tags
 
