@@ -1,9 +1,10 @@
 {
   "name": "Ratio",
-  "id": "studio51-ratio-plugin",
+  "id": "1709990291011096161",
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "ui.html",
   "editorType": ["figma"],
-  "documentAccess": "dynamic-page"
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
 }

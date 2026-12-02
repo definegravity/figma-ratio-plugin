@@ -1,10 +1,15 @@
-# Publishing Ratio to the organisation
+# Publishing Ratio to the Figma Community
 
-Everything the Figma **Publish to Organization** modal asks for, ready to paste.
-Publishing happens in the Figma desktop app: open a file that belongs to the
-organisation, go to **Plugins → Manage plugins**, choose **Publish** from Ratio's
-menu, set visibility to **Organization**, and publish. Private org plugins skip
-Figma's review, so it's available to the org straight away.
+**Status:** Live on the Figma Community since 2 December 2026. Plugin ID
+`1709990291011096161`.
+
+Everything the Figma **Publish** modal asks for, kept here so an update is easy to
+paste. Publishing happens in the Figma desktop app: open any file, go to **Plugins
+→ Manage plugins**, choose **Publish** from Ratio's menu, and submit. Community
+publishing goes through Figma's review before changes appear, and you can edit the
+name, description, tags and artwork at any time afterwards. Publishing to an
+organisation instead sets visibility to **Organization**, skips review, and keeps
+the plugin inside the org.
 
 ## Assets
 
