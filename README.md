@@ -1,7 +1,7 @@
 # Ratio — Figma plugin
-
+   
 <img width="1920" height="1080" alt="file cover - 8" src="https://github.com/user-attachments/assets/bd71d861-d0cd-4707-9384-97c7a05511e9" />
-
+   
 Select any layer in Figma and a small panel shows its aspect ratio instantly.
 It updates the moment you select something else, and keeps up live as you resize
 the layer you already have selected. When the dimensions are a clean ratio it
