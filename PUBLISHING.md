@@ -1,15 +1,16 @@
-# Publishing Ratio to the Figma Community
+# Publishing Ratio
 
-**Status:** Live on the Figma Community since 2 December 2026. Plugin ID
-`1709990291011096161`.
+**Status:** Published 2 December 2026, private to Automattic (organisation-only,
+shown as "Private for Automattic" on the listing, not public on the Community).
+Plugin ID `1709990291011096161`.
 
 Everything the Figma **Publish** modal asks for, kept here so an update is easy to
-paste. Publishing happens in the Figma desktop app: open any file, go to **Plugins
-→ Manage plugins**, choose **Publish** from Ratio's menu, and submit. Community
-publishing goes through Figma's review before changes appear, and you can edit the
-name, description, tags and artwork at any time afterwards. Publishing to an
-organisation instead sets visibility to **Organization**, skips review, and keeps
-the plugin inside the org.
+paste. Publishing happens in the Figma desktop app: open an Automattic file, go to
+**Plugins → Manage plugins**, choose **Publish** from Ratio's menu, set visibility
+to **Organization**, and publish. Organisation-only plugins stay inside Automattic
+and are available to install from the org library straight away. Publishing to the
+public Figma Community instead goes through Figma's review, and you can edit the
+name, description, tags and artwork at any time afterwards.
 
 ## Assets
 
