@@ -2,6 +2,10 @@ node_modules/
 .DS_Store
 .claude/
 
+# Internal docs kept with the project but never published to this public repo
+BRIEF.md
+p2-launch-draft.md
+
 # dist/code.js is committed on purpose so testers can import the plugin
 # without installing Node or running the build. Rebuild it with `npm run build`
 # after changing src/code.ts, then commit the result.
